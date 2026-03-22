@@ -1,0 +1,342 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>RummiPlay — Família</title>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a0e1a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RummiPlay">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+
+</head>
+<body>
+<div id="bgwrap"><div id="bgdots"></div></div>
+<div id="loadWrap"><div class="spin"></div><div style="color:var(--tx2);font-size:.85rem">Conectando...</div></div>
+<div class="tcon" id="tcon"></div>
+<div id="videoWrap"></div>
+<div id="videoControls" class="hidden">
+  <button class="vcbtn on" id="btnMic" onclick="toggleMic()" title="Microfone">🎤</button>
+  <button class="vcbtn on" id="btnCam" onclick="toggleCam()" title="Câmera">📷</button>
+  <button class="vcbtn on" id="btnVid" onclick="toggleVideoPanel()" title="Ocultar vídeos">👁</button>
+</div>
+<div id="emojiBar" class="hidden">
+  <button class="ebtn" onclick="sendEmoji('😂')">😂</button>
+  <button class="ebtn" onclick="sendEmoji('🔥')">🔥</button>
+  <button class="ebtn" onclick="sendEmoji('😱')">😱</button>
+  <button class="ebtn" onclick="sendEmoji('👏')">👏</button>
+  <button class="ebtn" onclick="sendEmoji('🤔')">🤔</button>
+  <button class="ebtn" onclick="sendEmoji('😎')">😎</button>
+</div>
+<div id="tauntBar" class="hidden">
+  <button class="tbtn" onclick="sendTaunt('Tô ganhando! 😎')">Tô ganhando! 😎</button>
+  <button class="tbtn" onclick="sendTaunt('Cuidado comigo! ⚠️')">Cuidado! ⚠️</button>
+  <button class="tbtn" onclick="sendTaunt('Quase lá! 🏆')">Quase lá! 🏆</button>
+  <button class="tbtn" onclick="sendTaunt('Boa sorte! 😅')">Boa sorte! 😅</button>
+</div>
+<div id="hintPanel">
+  <div class="ht">💡 Dicas do Jogo</div>
+  <ul>
+    <li><b>Grupo:</b> mesmo número, cores diferentes (ex: 7🔴 7🔵 7🟠)</li>
+    <li><b>Sequência:</b> números seguidos, mesma cor (ex: 5🔵 6🔵 7🔵)</li>
+    <li>Primeira jogada precisa de <b>30+ pontos</b></li>
+    <li>Arraste peças da mão para a mesa</li>
+    <li>Organize suas peças na mão mesmo fora do turno</li>
+    <li>★ Joker substitui qualquer peça!</li>
+  </ul>
+</div>
+
+<!-- AUTH -->
+<div id="authScr" class="scr hidden">
+  <div class="card">
+    <div class="logo">RummiPlay</div>
+    <div class="logosub">Multiplayer Online</div>
+    <div class="tabs">
+      <button class="tab on" id="tl" onclick="swTab('login')">Entrar</button>
+      <button class="tab" id="tr" onclick="swTab('reg')">Cadastrar</button>
+    </div>
+    <div id="loginF">
+      <div class="fg"><label class="lbl">E-mail</label><input type="email" class="inp" id="lemail" placeholder="seu@email.com" autocomplete="email"></div>
+      <div class="fg"><label class="lbl">Senha</label><input type="password" class="inp" id="lpass" placeholder="••••••••" autocomplete="current-password"></div>
+      <button class="btn btn-gold" onclick="doLogin()">Entrar</button>
+    </div>
+    <div id="regF" class="hidden">
+      <div class="fg"><label class="lbl">Nome</label><input type="text" class="inp" id="rname" placeholder="Seu nome" autocomplete="name"></div>
+      <div class="fg"><label class="lbl">E-mail</label><input type="email" class="inp" id="remail" placeholder="seu@email.com" autocomplete="email"></div>
+      <div class="fg"><label class="lbl">Senha</label><input type="password" class="inp" id="rpass" placeholder="Mínimo 6 caracteres" autocomplete="new-password"></div>
+      <!-- AVATAR SETUP -->
+      <div class="fg">
+        <label class="lbl">Escolha seu Avatar</label>
+        <div class="avatar-wrap">
+          <div class="avatar-container">
+            <div class="avatar-body" id="previewAv" style="background:var(--sur)">😊</div>
+          </div>
+          <div class="avatar-selector" id="avSelector"></div>
+          <div style="font-size:.72rem;color:var(--tx3);margin:4px 0">Poder do avatar:</div>
+          <div class="power-selector" id="powSelector"></div>
+          <label class="photo-upload-btn" style="margin-top:6px">
+            📸 Usar minha foto
+            <input type="file" id="photoFile" accept="image/*" style="display:none" onchange="previewPhoto(event)">
+          </label>
+        </div>
+      </div>
+      <button class="btn btn-gold" onclick="doReg()">Criar conta</button>
+    </div>
+    <div class="err" id="aerr"></div>
+    <div style="margin-top:12px"><button class="btn btn-ghost w100" onclick="doAnon()">🎲 Jogar sem cadastro</button></div>
+  </div>
+</div>
+
+<!-- LOBBY -->
+<div id="lobScr" class="scr hidden" style="align-items:stretch;padding:12px 16px">
+  <div class="lobwrap">
+    <div class="lobhead">
+      <div class="loblogo">RummiPlay</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <div class="ubadge">
+          <div class="uav" id="uav" style="font-size:1.1rem">😊</div>
+          <span id="uname" style="font-size:.85rem">Jogador</span>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="showPublicRanking()" title="Hall da Fama">🏆</button>
+        <button class="btn btn-ghost btn-sm" onclick="openProfileEdit()">✏️</button>
+        <button class="btn btn-ghost btn-sm" onclick="doLogout()">Sair</button>
+      </div>
+    </div>
+    <div class="lobgrid">
+      <div class="lobcard">
+        <div class="lct">✨ Criar Sala</div>
+        <div class="lcd">Crie uma sala e compartilhe o código.</div>
+        <div class="fg"><label class="lbl">Nome da sala</label><input type="text" class="inp" id="rname2" placeholder="Ex: Família Silva"></div>
+        <div class="fg">
+          <label class="lbl">Foto da Sala (opcional)</label>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;background:var(--bg3);border:1px dashed var(--bdr2);border-radius:var(--r);padding:10px 14px;transition:.2s" onmouseover="this.style.borderColor='var(--gld)'" onmouseout="this.style.borderColor='var(--bdr2)'">
+            <span id="roomPhotoLabel" style="color:var(--tx2);font-size:.82rem">📸 Clique para adicionar foto da sala</span>
+            <input type="file" accept="image/*" style="display:none" onchange="setRoomPhoto(event)">
+          </label>
+          <div id="roomPhotoPreview" style="margin-top:8px;display:none">
+            <img id="roomPhotoImg" style="width:100%;max-height:120px;object-fit:cover;border-radius:var(--r);border:1px solid var(--bdr2)" alt="foto da sala">
+          </div>
+        </div>
+        <div class="fg">
+          <label class="lbl">Senha da Sala (opcional)</label>
+          <div style="position:relative">
+            <input type="password" class="inp" id="rpass2" placeholder="Deixe vazio para sala aberta" autocomplete="off">
+            <span style="position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:.8rem;color:var(--tx3);cursor:pointer" onclick="var i=gid('rpass2');i.type=i.type==='password'?'text':'password'">👁</span>
+          </div>
+          <div style="font-size:.7rem;color:var(--tx3);margin-top:4px">🔒 Só você vê o código — outros precisam digitar a senha para entrar</div>
+        </div>
+        <button class="btn btn-gold" onclick="doCreate()">🎮 Criar Sala</button>
+      </div>
+      <div class="lobcard">
+        <div class="lct">🔑 Entrar na Sala</div>
+        <div class="lcd">Digite o código de 6 letras.</div>
+        <div class="fg"><label class="lbl">Código</label><input type="text" class="inp" id="jcode" placeholder="ABC123" maxlength="6" style="text-transform:uppercase;font-family:'JetBrains Mono',monospace;letter-spacing:4px;font-size:1.1rem" oninput="this.value=this.value.toUpperCase()"></div>
+        <button class="btn btn-blue" onclick="doJoin(null)">🚀 Entrar</button>
+      </div>
+    </div>
+    <div class="lobcard">
+      <div class="rtitle">🏠 Salas Abertas</div>
+      <div id="rlist"></div>
+    </div>
+    <div class="rank-wrap">
+      <div class="rtitle" style="margin-bottom:12px">🏆 Ranking Geral</div>
+      <div id="globalRanking"><div style="color:var(--tx3);font-size:.82rem;text-align:center;padding:12px">Carregando ranking...</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- WAITING -->
+<div id="waitScr" class="scr hidden">
+  <div class="wcard">
+    <div id="waitRoomPhoto" style="display:none;margin-bottom:12px"><img id="waitRoomPhotoImg" style="width:100%;max-height:100px;object-fit:cover;border-radius:var(--r);border:1px solid var(--bdr2)" alt=""></div>
+    <div style="font-family:'Playfair Display',serif;font-size:1.25rem;font-weight:700;margin-bottom:3px">Aguardando Jogadores</div>
+    <div style="color:var(--tx3);font-size:.8rem;margin-bottom:14px">Compartilhe o código com a família</div>
+    <div style="font-size:.7rem;color:var(--tx2);font-weight:600;margin-bottom:3px">CÓDIGO DA SALA</div>
+    <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:14px 0 3px">
+      <div class="codebox" id="wcode" onclick="cpCode()" style="letter-spacing:8px">••••••</div>
+      <span id="wtoggle" style="font-size:1.2rem;cursor:pointer;color:var(--tx3)" onclick="toggleCode()" title="Mostrar/ocultar código">🙈</span>
+    </div>
+    <div style="color:var(--tx3);font-size:.7rem;margin-bottom:9px">👆 Clique no código para copiar</div>
+    <button class="btn btn-ghost btn-sm w100" onclick="cpLink()" style="margin-bottom:12px">🔗 Copiar Link</button>
+    <div class="pgrid" id="wplayers"></div>
+    <div id="wstatus" style="color:var(--tx2);font-size:.8rem;margin:9px 0">Aguardando...</div>
+    <div class="wact">
+      <button class="btn btn-ghost" onclick="doLeaveWait()">← Sair</button>
+      <button class="btn btn-green" id="startBtn" onclick="doStart()" disabled style="flex:1;opacity:.4">🎲 Iniciar Jogo</button>
+    </div>
+    <div id="deleteWaitBtn" style="margin-top:8px;display:none">
+      <button class="btn btn-red btn-sm w100" onclick="deleteRoom()">🗑️ Excluir Sala</button>
+    </div>
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="gameScr" class="hidden" style="display:flex;flex-direction:column;min-height:100vh;position:relative;z-index:1">
+  <div class="gtop">
+    <div class="glogo">RummiPlay</div>
+    <div class="turn-ind">
+      <div class="tdot" id="tdot"></div>
+      <div>
+        <div style="font-size:.7rem;color:var(--tx3)">Vez de</div>
+        <div style="font-size:.8rem;font-weight:500" id="tname">—</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px">
+      <div class="tnum" id="tnum"></div>
+      <button class="btn btn-ghost btn-sm" onclick="toggleHint()" title="Dicas">💡</button>
+      <button class="btn btn-ghost btn-sm" onclick="openMenu()">⋮</button>
+    </div>
+  </div>
+  <div class="gmain">
+    <aside class="gside">
+      <div class="ss"><div class="st">Jogadores</div><div id="splayers"></div></div>
+      <div class="ss"><div class="st">Histórico</div><div id="shist" style="max-height:120px;overflow-y:auto"></div></div>
+      <div class="chat-wrap">
+        <div class="st" style="padding:10px 11px 0">Chat</div>
+        <div class="chatmsgs" id="schat"></div>
+        <div class="cinrow">
+          <label style="cursor:pointer;font-size:.9rem;padding:4px 6px;color:var(--tx2);transition:.2s" title="Enviar foto">
+            📷<input type="file" accept="image/*" style="display:none" onchange="sendChatPhoto(event)">
+          </label>
+          <input type="text" class="cin" id="cinp" placeholder="Mensagem..." onkeydown="if(event.key==='Enter')sendChat()">
+          <button class="csend" onclick="sendChat()">↑</button>
+        </div>
+      </div>
+    </aside>
+    <div class="gboard">
+      <div class="opprow" id="opprow">
+        <div class="sackbadge" id="sackbadge">🎲 <span id="sackCount">?</span> no saco</div>
+      </div>
+      <div class="tablewrap">
+        <div class="gtable" id="gtable">
+          <div class="thint" id="thint">Arraste peças aqui para criar grupos e sequências</div>
+        </div>
+        <div style="padding:0 12px 12px">
+          <div class="dropz" id="newzone"
+            ondragover="event.preventDefault();this.classList.add('dov')"
+            ondrop="onDropNew(event)"
+            ondragleave="this.classList.remove('dov')">
+            + Novo grupo / sequência
+          </div>
+        </div>
+      </div>
+      <div class="parea">
+        <div class="pahead">
+          <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
+            <div class="pan" id="myname">Suas Peças</div>
+            <div class="schip" id="mycnt">14</div>
+            <div class="fmbadge hidden" id="fmbadge">⚡ Primeira: 30+ pts</div>
+          </div>
+          <div class="ytbadge hidden" id="ytbadge">SUA VEZ!</div>
+        </div>
+        <div class="ptrow" id="mytiles"
+          ondragover="event.preventDefault()"
+          ondrop="onDropHand(event)">
+        </div>
+      </div>
+      <div class="abar">
+        <button class="btn btn-ghost" id="bdraw" onclick="actDraw(false)" disabled style="opacity:.4">🎲 Comprar</button>
+        <button class="btn btn-ghost" id="bundo" onclick="actUndo()" disabled style="opacity:.4">↩ Desfazer</button>
+        <button class="btn btn-green" id="bend" onclick="actEnd()" disabled style="opacity:.4">✓ Finalizar</button>
+        <button class="btn btn-ghost btn-sm" onclick="toggleEmoji()">😂</button>
+        <button class="btn btn-ghost btn-sm" onclick="toggleTaunts()">💬</button>
+        <button class="btn btn-blue btn-sm" onclick="startVideo()">📹</button>
+      </div>
+      <div class="mobbtn">
+        <button class="mtab" id="mt0" onclick="mobPanel('players')"><span class="mti">👥</span>Jogadores</button>
+        <button class="mtab" id="mt1" onclick="mobPanel('chat')"><span class="mti">💬</span>Chat</button>
+        <button class="mtab" id="mt2" onclick="mobPanel('hist')"><span class="mti">📜</span>Histórico</button>
+        <button class="mtab" id="mt3" onclick="openMenu()"><span class="mti">⋮</span>Menu</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- WINNER MODAL -->
+<div class="movl hidden" id="winMod">
+  <div class="mbox" style="text-align:center">
+    <div style="font-size:3.2rem">🏆</div>
+    <div class="mtit"><span id="winname" style="color:var(--gld)">—</span><br>Venceu!</div>
+    <div style="color:var(--tx2);margin-bottom:14px;font-size:.85rem">Parabéns!</div>
+    <div id="ranking" style="margin:12px 0"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-gold" onclick="doPlayAgain()" style="flex:1">🔄 Jogar Novamente</button>
+      <button class="btn btn-ghost" onclick="goLobby()" style="flex:1">🏠 Lobby</button>
+    </div>
+    <div style="margin-top:8px" id="deleteRoomBtn">
+      <button class="btn btn-red btn-sm w100" onclick="deleteRoom()">🗑️ Excluir Sala</button>
+    </div>
+  </div>
+</div>
+
+<!-- MENU MODAL -->
+<div class="movl hidden" id="menuMod">
+  <div class="mbox" style="max-width:280px">
+    <div class="mtit" style="font-size:1.25rem;margin-bottom:14px">Menu</div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button class="btn btn-ghost" onclick="closeMenu()">▶ Continuar</button>
+      <button class="btn btn-blue btn-sm" onclick="startVideo();closeMenu()">📹 Câmera/Voz</button>
+      <button class="btn btn-ghost btn-sm" onclick="toggleHint();closeMenu()">💡 Dicas</button>
+      <button class="btn btn-ghost btn-sm" onclick="mobPanel('chat');closeMenu()">💬 Chat</button>
+      <button class="btn btn-red btn-sm" onclick="goLobby()">🚪 Sair</button>
+    </div>
+  </div>
+</div>
+
+<!-- PROFILE EDIT MODAL -->
+<div class="movl hidden" id="profileMod">
+  <div class="mbox" style="max-width:360px">
+    <div class="mtit" style="font-size:1.25rem;margin-bottom:14px">✏️ Editar Perfil</div>
+    <div class="fg"><label class="lbl">Nome</label><input type="text" class="inp" id="editName" placeholder="Seu nome"></div>
+    <div class="fg">
+      <label class="lbl">Avatar</label>
+      <div class="avatar-wrap">
+        <div class="avatar-container"><div class="avatar-body" id="editPreviewAv">😊</div></div>
+        <div class="avatar-selector" id="editAvSelector"></div>
+        <div style="font-size:.72rem;color:var(--tx3);margin:4px 0">Poder:</div>
+        <div class="power-selector" id="editPowSelector"></div>
+        <label class="photo-upload-btn" style="margin-top:6px">
+          📸 Trocar foto
+          <input type="file" id="editPhotoFile" accept="image/*" style="display:none" onchange="previewEditPhoto(event)">
+        </label>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-ghost" onclick="closeProfileEdit()" style="flex:1">Cancelar</button>
+      <button class="btn btn-gold" onclick="saveProfile()" style="flex:1">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MOB PANEL -->
+<div class="movl hidden" id="mobMod" onclick="closeMobMod()">
+  <div class="mbox" style="max-width:360px;max-height:70vh;overflow:hidden;display:flex;flex-direction:column" onclick="event.stopPropagation()">
+    <div id="mobcont" style="flex:1;overflow-y:auto"></div>
+    <button class="btn btn-ghost btn-sm" onclick="closeMobMod()" style="margin-top:10px">Fechar</button>
+  </div>
+</div>
+
+<script src="game.js"></script>
+<script>
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('/sw.js').then(function(){
+      console.log('RummiPlay PWA pronto!');
+    }).catch(function(e){
+      console.log('SW erro:', e);
+    });
+  }
+</script>
+</body>
+</html>
